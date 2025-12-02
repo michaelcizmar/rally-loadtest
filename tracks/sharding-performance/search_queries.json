@@ -1,0 +1,150 @@
+[
+  {
+    "name": "simple_text_search",
+    "body": {
+      "query": {
+        "match": {
+          "name": "{{name}}"
+        }
+      }
+    }
+  },
+  {
+    "name": "country_filter",
+    "body": {
+      "query": {
+        "bool": {
+          "filter": [
+            {
+              "term": {
+                "country_code": "{{country_code}}"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "geo_distance_search",
+    "body": {
+      "query": {
+        "bool": {
+          "filter": [
+            {
+              "geo_distance": {
+                "distance": "{{distance}}km",
+                "location": {
+                  "lat": "{{lat}}",
+                  "lon": "{{lon}}"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "population_range",
+    "body": {
+      "query": {
+        "range": {
+          "population": {
+            "gte": "{{min_population}}",
+            "lte": "{{max_population}}"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "multi_country_search",
+    "body": {
+      "query": {
+        "bool": {
+          "should": [
+            {
+              "term": {
+                "country_code": "{{country1}}"
+              }
+            },
+            {
+              "term": {
+                "country_code": "{{country2}}"
+              }
+            },
+            {
+              "term": {
+                "country_code": "{{country3}}"
+              }
+            }
+          ],
+          "minimum_should_match": 1
+        }
+      }
+    }
+  },
+  {
+    "name": "feature_class_and_code",
+    "body": {
+      "query": {
+        "bool": {
+          "must": [
+            {
+              "term": {
+                "feature_class": "{{feature_class}}"
+              }
+            },
+            {
+              "term": {
+                "feature_code": "{{feature_code}}"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "population_and_elevation",
+    "body": {
+      "query": {
+        "bool": {
+          "must": [
+            {
+              "range": {
+                "population": {
+                  "gte": "{{min_population}}"
+                }
+              }
+            },
+            {
+              "range": {
+                "elevation": {
+                  "gte": "{{min_elevation}}"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "timezone_search",
+    "body": {
+      "query": {
+        "bool": {
+          "should": [
+            {
+              "wildcard": {
+                "timezone": "*{{timezone_pattern}}*"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

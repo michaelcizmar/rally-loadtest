@@ -1,0 +1,35 @@
+[
+  {
+    "name": "update_population",
+    "body": {
+      "script": {
+        "source": "ctx._source.population = params.new_population",
+        "params": {
+          "new_population": "{{new_population}}"
+        }
+      }
+    }
+  },
+  {
+    "name": "update_elevation",
+    "body": {
+      "script": {
+        "source": "ctx._source.elevation = params.new_elevation",
+        "params": {
+          "new_elevation": "{{new_elevation}}"
+        }
+      }
+    }
+  },
+  {
+    "name": "add_timestamp",
+    "body": {
+      "script": {
+        "source": "ctx._source.last_updated = params.timestamp",
+        "params": {
+          "timestamp": "{{timestamp}}"
+        }
+      }
+    }
+  }
+]

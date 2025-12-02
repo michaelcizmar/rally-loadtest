@@ -1,0 +1,64 @@
+{
+  "custom-metrics": [
+    {
+      "name": "shard_count",
+      "description": "Number of shards in the index",
+      "unit": "count"
+    },
+    {
+      "name": "shard_size_avg",
+      "description": "Average shard size in bytes",
+      "unit": "bytes"
+    },
+    {
+      "name": "shard_size_max",
+      "description": "Maximum shard size in bytes",
+      "unit": "bytes"
+    },
+    {
+      "name": "shard_size_min",
+      "description": "Minimum shard size in bytes",
+      "unit": "bytes"
+    },
+    {
+      "name": "shard_coordination_overhead",
+      "description": "Time spent on shard coordination (ms)",
+      "unit": "ms"
+    },
+    {
+      "name": "cross_shard_queries",
+      "description": "Number of queries requiring cross-shard coordination",
+      "unit": "count"
+    },
+    {
+      "name": "shard_imbalance_ratio",
+      "description": "Ratio of max to min shard size (1.0 = perfectly balanced)",
+      "unit": "ratio"
+    },
+    {
+      "name": "search_coordination_time",
+      "description": "Time spent coordinating search across shards",
+      "unit": "ms"
+    },
+    {
+      "name": "aggregation_coordination_time",
+      "description": "Time spent coordinating aggregations across shards",
+      "unit": "ms"
+    },
+    {
+      "name": "shard_merge_operations",
+      "description": "Number of shard merge operations during test",
+      "unit": "count"
+    },
+    {
+      "name": "shard_segment_count_avg",
+      "description": "Average number of segments per shard",
+      "unit": "count"
+    },
+    {
+      "name": "shard_segment_count_max",
+      "description": "Maximum number of segments in any shard",
+      "unit": "count"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "settings": {
+    "index": {
+      "number_of_shards": 3,
+      "number_of_replicas": 1,
+      "refresh_interval": "1s",
+      "analysis": {
+        "analyzer": {
+          "text_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": ["lowercase", "stop", "snowball"]
+          }
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "geonameid": {
+        "type": "long"
+      },
+      "name": {
+        "type": "text",
+        "analyzer": "text_analyzer",
+        "fields": {
+          "keyword": {
+            "type": "keyword"
+          }
+        }
+      },
+      "asciiname": {
+        "type": "text",
+        "analyzer": "text_analyzer"
+      },
+      "alternatenames": {
+        "type": "text",
+        "analyzer": "text_analyzer"
+      },
+      "latitude": {
+        "type": "double"
+      },
+      "longitude": {
+        "type": "double"
+      },
+      "feature_class": {
+        "type": "keyword"
+      },
+      "feature_code": {
+        "type": "keyword"
+      },
+      "country_code": {
+        "type": "keyword"
+      },
+      "cc2": {
+        "type": "keyword"
+      },
+      "admin1_code": {
+        "type": "keyword"
+      },
+      "admin2_code": {
+        "type": "keyword"
+      },
+      "admin3_code": {
+        "type": "keyword"
+      },
+      "admin4_code": {
+        "type": "keyword"
+      },
+      "population": {
+        "type": "long"
+      },
+      "elevation": {
+        "type": "integer"
+      },
+      "dem": {
+        "type": "integer"
+      },
+      "timezone": {
+        "type": "keyword"
+      },
+      "modification_date": {
+        "type": "date"
+      },
+      "location": {
+        "type": "geo_point"
+      }
+    }
+  }
+}

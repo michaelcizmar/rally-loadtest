@@ -1,0 +1,158 @@
+[tool.poetry]
+name = "rally-loadtest"
+version = "0.1.0"
+description = ""
+authors = ["You"]
+license = "MIT"
+package-mode = false
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.12"
+esrally = "^2.10"
+pandas = "^2.3.3"
+matplotlib = "^3.10.7"
+seaborn = "^0.13.2"
+
+[tool.poetry.group.dev.dependencies]
+poethepoet = "^0.27.0"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poe.tasks]
+
+# Cluster lifecycle
+cluster_up = { cmd = "docker compose up -d" }
+cluster_down = { cmd = "docker compose down" }
+cluster_logs = { cmd = "docker compose logs -f" }
+cluster_status = { cmd = "docker compose ps" }
+
+# Sanity check
+rally_help = { cmd = "poetry run esrally --help", env = { RALLY_HOME = "." } }
+
+# List available tracks/challenges
+rally_list_tracks = { cmd = "poetry run esrally list tracks", env = { RALLY_HOME = "." } }
+rally_list_challenges = { cmd = "poetry run esrally list challenges --track={{track}}", env = { RALLY_HOME = "." } }
+
+# Create a custom track from a live cluster (benchmark-only flow)
+# Usage:
+#   poe rally_create_track target_hosts=10.0.0.5:9200 indices=products,orders track_name=my-cluster
+rally_create_track = { cmd = """
+poetry run esrally create-track \
+  --target-hosts={{target_hosts}} \
+  --indices={{indices}} \
+  --track={{track_name|my-cluster}} \
+  --output-path=tracks/{{track_name|my-cluster}}
+""", env = { RALLY_HOME = "." } }
+
+# Run a race against an existing cluster (no cluster mgmt)
+# Usage:
+#   poe rally_race target_hosts=10.0.0.5:9200 track_path=tracks/my-cluster challenge=default user_tag=shards:711
+rally_race = { cmd = """
+poetry run esrally race \
+  --pipeline=benchmark-only \
+  --target-hosts={{target_hosts}} \
+  --track-path={{track_path|tracks/my-cluster}} \
+  {{ challenge and '--challenge=' ~ challenge or '' }} \
+  {{ user_tag and '--user-tag=' ~ user_tag or '' }}
+""", env = { RALLY_HOME = "." } }
+
+# Compare two runs
+# Usage:
+#   poe rally_compare baseline=2024-01-01-01-01-01 contender=2024-01-01-02-02-02
+rally_compare = { cmd = """
+poetry run esrally compare \
+  --baseline={{baseline}} \
+  --contender={{contender}}
+""", env = { RALLY_HOME = "." } }
+
+# List races (to grab IDs for compare)
+rally_list_races = { cmd = "poetry run esrally list races", env = { RALLY_HOME = "." } }
+
+# Custom track operations
+# Run ecommerce products track
+rally_ecommerce = { cmd = """
+poetry run esrally race \\
+  --pipeline=benchmark-only \\
+  --target-hosts=localhost:9200 \\
+  --track-path=tracks/ecommerce-products \\
+  --challenge={{challenge|index-and-search}} \\
+  {{ user_tag and '--user-tag=' ~ user_tag or '' }}
+""", env = { RALLY_HOME = "." } }
+
+# Run log aggregation track
+rally_logs = { cmd = """
+poetry run esrally race \\
+  --pipeline=benchmark-only \\
+  --target-hosts=localhost:9200 \\
+  --track-path=tracks/log-aggregation \\
+  --challenge={{challenge|high-throughput-ingestion}} \\
+  {{ user_tag and '--user-tag=' ~ user_tag or '' }}
+""", env = { RALLY_HOME = "." } }
+
+# Run time-series metrics track
+rally_metrics = { cmd = """
+poetry run esrally race \\
+  --pipeline=benchmark-only \\
+  --target-hosts=localhost:9200 \\
+  --track-path=tracks/time-series-metrics \\
+  --challenge={{challenge|metrics-ingestion}} \\
+  {{ user_tag and '--user-tag=' ~ user_tag or '' }}
+""", env = { RALLY_HOME = "." } }
+
+# Quick benchmark suite
+rally_quick_benchmark = { cmd = """
+echo "Running quick benchmark suite..." && \\
+poetry run esrally race --pipeline=benchmark-only --target-hosts=localhost:9200 --track=geonames --challenge=append-no-conflicts --user-tag=quick-test && \\
+echo "Benchmark completed!"
+""", env = { RALLY_HOME = "." } }
+
+# Sharding performance experiments
+rally_sharding = { cmd = """
+poetry run esrally race \\\\
+  --pipeline=benchmark-only \\\\
+  --target-hosts=localhost:9200 \\\\
+  --track-path=tracks/sharding-performance \\\\
+  --challenge={{challenge|optimal-shards}} \\\\
+  {{ user_tag and '--user-tag=' ~ user_tag or '' }}
+""", env = { RALLY_HOME = "." } }
+
+# Vector search performance experiments
+rally_vector_search = { cmd = """
+poetry run esrally race \\\\
+  --pipeline=benchmark-only \\\\
+  --target-hosts=localhost:9200 \\\\
+  --track-path=tracks/vector-search-performance \\\\
+  --challenge={{challenge|knn-basic}} \\\\
+  {{ user_tag and '--user-tag=' ~ user_tag or '' }}
+""", env = { RALLY_HOME = "." } }
+
+# Sharding experiment suite - runs all sharding tests
+rally_sharding_suite = { cmd = """
+echo "Running sharding performance experiment suite..." && \\
+poetry run poe rally_sharding challenge=optimal-shards user_tag=sharding-optimal-$(date +%Y%m%d-%H%M%S) && \\
+poetry run poe rally_sharding challenge=oversharded user_tag=sharding-oversharded-$(date +%Y%m%d-%H%M%S) && \\
+poetry run poe rally_sharding challenge=undersharded user_tag=sharding-undersharded-$(date +%Y%m%d-%H%M%S) && \\
+poetry run poe rally_sharding challenge=mixed-workload user_tag=sharding-mixed-$(date +%Y%m%d-%H%M%S) && \\
+echo "Sharding experiment suite completed!"
+""", env = { RALLY_HOME = "." } }
+
+# Vector search experiment suite - runs all vector tests
+rally_vector_suite = { cmd = """
+echo "Running vector search performance experiment suite..." && \\
+poetry run poe rally_vector_search challenge=knn-basic user_tag=vector-knn-$(date +%Y%m%d-%H%M%S) && \\
+poetry run poe rally_vector_search challenge=hybrid-search user_tag=vector-hybrid-$(date +%Y%m%d-%H%M%S) && \\
+poetry run poe rally_vector_search challenge=filtered-knn user_tag=vector-filtered-$(date +%Y%m%d-%H%M%S) && \\
+poetry run poe rally_vector_search challenge=vector-aggregations user_tag=vector-aggs-$(date +%Y%m%d-%H%M%S) && \\
+poetry run poe rally_vector_search challenge=mixed-vector-workload user_tag=vector-mixed-$(date +%Y%m%d-%H%M%S) && \\
+echo "Vector search experiment suite completed!"
+""", env = { RALLY_HOME = "." } }
+
+# Generate performance report
+rally_report = { cmd = """
+poetry run esrally list races --limit=10 && \\
+echo "Use 'poetry run poe rally_compare baseline=<race-id> contender=<race-id>' to compare runs"
+""", env = { RALLY_HOME = "." } }

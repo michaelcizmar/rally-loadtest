@@ -1,0 +1,87 @@
+{
+  "settings": {
+    "index": {
+      "number_of_shards": 3,
+      "number_of_replicas": 1,
+      "refresh_interval": "1s",
+      "knn": true,
+      "knn.algo_param.ef_search": 100,
+      "analysis": {
+        "analyzer": {
+          "text_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": ["lowercase", "stop", "snowball"]
+          }
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "text_analyzer",
+        "fields": {
+          "keyword": {
+            "type": "keyword"
+          }
+        }
+      },
+      "content": {
+        "type": "text",
+        "analyzer": "text_analyzer"
+      },
+      "category": {
+        "type": "keyword"
+      },
+      "tags": {
+        "type": "keyword"
+      },
+      "created_at": {
+        "type": "date"
+      },
+      "updated_at": {
+        "type": "date"
+      },
+      "embedding": {
+        "type": "dense_vector",
+        "dims": 768,
+        "index": true,
+        "similarity": "cosine"
+      },
+      "embedding_512": {
+        "type": "dense_vector",
+        "dims": 512,
+        "index": true,
+        "similarity": "dot_product"
+      },
+      "embedding_1024": {
+        "type": "dense_vector",
+        "dims": 1024,
+        "index": true,
+        "similarity": "l2_norm"
+      },
+      "metadata": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "keyword"
+          },
+          "language": {
+            "type": "keyword"
+          },
+          "source": {
+            "type": "keyword"
+          },
+          "quality_score": {
+            "type": "float"
+          }
+        }
+      }
+    }
+  }
+}

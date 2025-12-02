@@ -1,0 +1,113 @@
+[
+  {
+    "name": "vector_centroid_aggregation",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "categories": {
+          "terms": {
+            "field": "category",
+            "size": 10
+          },
+          "aggs": {
+            "centroid": {
+              "avg": {
+                "field": "embedding"
+              }
+            },
+            "count": {
+              "value_count": {
+                "field": "id"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "vector_stats_aggregation",
+    "body": {
+      "size": 0,
+      "query": {
+        "term": {
+          "category": "{{category}}"
+        }
+      },
+      "aggs": {
+        "vector_stats": {
+          "stats": {
+            "field": "embedding"
+          }
+        },
+        "quality_distribution": {
+          "histogram": {
+            "field": "metadata.quality_score",
+            "interval": 0.1
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "vector_clustering_aggregation",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "time_buckets": {
+          "date_histogram": {
+            "field": "created_at",
+            "calendar_interval": "1d"
+          },
+          "aggs": {
+            "categories": {
+              "terms": {
+                "field": "category",
+                "size": 5
+              },
+              "aggs": {
+                "avg_embedding": {
+                  "avg": {
+                    "field": "embedding"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "vector_quality_correlation",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "quality_ranges": {
+          "range": {
+            "field": "metadata.quality_score",
+            "ranges": [
+              { "to": 0.3 },
+              { "from": 0.3, "to": 0.6 },
+              { "from": 0.6, "to": 0.8 },
+              { "from": 0.8 }
+            ]
+          },
+          "aggs": {
+            "vector_centroid": {
+              "avg": {
+                "field": "embedding"
+              }
+            },
+            "category_distribution": {
+              "terms": {
+                "field": "category",
+                "size": 10
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]

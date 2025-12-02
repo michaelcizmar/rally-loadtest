@@ -1,0 +1,209 @@
+{
+  "version": 2,
+  "description": "Vector search and KNN performance analysis track",
+  "indices": [
+    {
+      "name": "vector_search_test",
+      "body": "index.json"
+    }
+  ],
+  "corpora": [
+    {
+      "name": "vector_data",
+      "base-url": "",
+      "documents": [
+        {
+          "source-file": "../../.rally/benchmarks/data/vector_data/documents.json",
+          "document-count": 5000
+        }
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "name": "index-append",
+      "operation-type": "bulk",
+      "bulk-size": 500
+    },
+    {
+      "name": "knn-search",
+      "operation-type": "search",
+      "body": {
+        "knn": {
+          "field": "embedding",
+          "query_vector": "{{query_vector}}",
+          "k": 10,
+          "num_candidates": 100
+        }
+      }
+    },
+    {
+      "name": "hybrid-search",
+      "operation-type": "search",
+      "body": {
+        "query": {
+          "bool": {
+            "should": [
+              {
+                "match": {
+                  "title": {
+                    "query": "{{text_query}}",
+                    "boost": 2
+                  }
+                }
+              },
+              {
+                "match": {
+                  "content": "{{text_query}}"
+                }
+              }
+            ]
+          }
+        },
+        "knn": {
+          "field": "embedding",
+          "query_vector": "{{query_vector}}",
+          "k": 10,
+          "num_candidates": 100,
+          "boost": 1.5
+        }
+      }
+    },
+    {
+      "name": "vector-aggregation",
+      "operation-type": "search",
+      "body": {
+        "knn": {
+          "field": "embedding",
+          "query_vector": "{{query_vector}}",
+          "k": 10,
+          "num_candidates": 100
+        },
+        "aggs": {
+          "categories": {
+            "terms": {
+              "field": "category"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "filtered-knn",
+      "operation-type": "search",
+      "body": {
+        "knn": {
+          "field": "embedding",
+          "query_vector": "{{query_vector}}",
+          "k": 10,
+          "num_candidates": 100,
+          "filter": {
+            "term": {
+              "category": "{{category}}"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "challenges": [
+    {
+      "name": "knn-basic",
+      "description": "Basic KNN search performance test",
+      "default": true,
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 30,
+          "time-period": 300
+        },
+        {
+          "operation": "knn-search",
+          "warmup-time-period": 30,
+          "time-period": 180,
+          "target-throughput": 50
+        }
+      ]
+    },
+    {
+      "name": "hybrid-search",
+      "description": "Hybrid text + vector search performance",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 30,
+          "time-period": 300
+        },
+        {
+          "operation": "hybrid-search",
+          "warmup-time-period": 30,
+          "time-period": 180,
+          "target-throughput": 30
+        }
+      ]
+    },
+    {
+      "name": "filtered-knn",
+      "description": "KNN search with filters performance test",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 30,
+          "time-period": 300
+        },
+        {
+          "operation": "filtered-knn",
+          "warmup-time-period": 30,
+          "time-period": 180,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "vector-aggregations",
+      "description": "Vector-based aggregations performance test",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 30,
+          "time-period": 300
+        },
+        {
+          "operation": "vector-aggregation",
+          "warmup-time-period": 30,
+          "time-period": 180,
+          "target-throughput": 20
+        }
+      ]
+    },
+    {
+      "name": "mixed-vector-workload",
+      "description": "Mixed vector and traditional search workload",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 30,
+          "time-period": 180
+        },
+        {
+          "operation": "knn-search",
+          "warmup-time-period": 30,
+          "time-period": 120,
+          "target-throughput": 30
+        },
+        {
+          "operation": "hybrid-search",
+          "warmup-time-period": 30,
+          "time-period": 120,
+          "target-throughput": 20
+        },
+        {
+          "operation": "filtered-knn",
+          "warmup-time-period": 30,
+          "time-period": 120,
+          "target-throughput": 15
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+[
+  {
+    "name": "global_aggregation",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "global_stats": {
+          "global": {},
+          "aggs": {
+            "total_docs": {
+              "value_count": {
+                "field": "geonameid"
+              }
+            },
+            "avg_population": {
+              "avg": {
+                "field": "population"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "shard_level_aggregation",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "countries": {
+          "terms": {
+            "field": "country_code",
+            "size": 50
+          },
+          "aggs": {
+            "shard_stats": {
+              "cardinality": {
+                "field": "geonameid"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "cross_shard_join_simulation",
+    "body": {
+      "query": {
+        "bool": {
+          "must": [
+            {
+              "term": {
+                "country_code": "{{country_code}}"
+              }
+            }
+          ],
+          "should": [
+            {
+              "term": {
+                "feature_class": "P"
+              }
+            },
+            {
+              "term": {
+                "feature_class": "A"
+              }
+            }
+          ],
+          "minimum_should_match": 1
+        }
+      },
+      "aggs": {
+        "feature_distribution": {
+          "terms": {
+            "field": "feature_class",
+            "size": 10
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "routing_aware_query",
+    "body": {
+      "query": {
+        "bool": {
+          "filter": [
+            {
+              "term": {
+                "country_code": "{{country_code}}"
+              }
+            }
+          ]
+        }
+      },
+      "sort": [
+        {
+          "population": {
+            "order": "desc"
+          }
+        }
+      ],
+      "size": 100
+    }
+  },
+  {
+    "name": "shard_coordination_test",
+    "body": {
+      "query": {
+        "bool": {
+          "should": [
+            {
+              "match": {
+                "name": "{{search_term}}"
+              }
+            },
+            {
+              "match": {
+                "asciiname": "{{search_term}}"
+              }
+            },
+            {
+              "match": {
+                "alternatenames": "{{search_term}}"
+              }
+            }
+          ],
+          "minimum_should_match": 1
+        }
+      },
+      "aggs": {
+        "country_breakdown": {
+          "terms": {
+            "field": "country_code",
+            "size": 20
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "large_result_set",
+    "body": {
+      "query": {
+        "match_all": {}
+      },
+      "sort": [
+        {
+          "population": {
+            "order": "desc"
+          }
+        }
+      ],
+      "size": 1000
+    }
+  },
+  {
+    "name": "scatter_gather_test",
+    "body": {
+      "query": {
+        "bool": {
+          "must": [
+            {
+              "range": {
+                "population": {
+                  "gte": "{{min_population}}"
+                }
+              }
+            }
+          ],
+          "filter": [
+            {
+              "geo_bounding_box": {
+                "location": {
+                  "top_left": {
+                    "lat": "{{top_lat}}",
+                    "lon": "{{left_lon}}"
+                  },
+                  "bottom_right": {
+                    "lat": "{{bottom_lat}}",
+                    "lon": "{{right_lon}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "aggs": {
+        "geo_tiles": {
+          "geohash_grid": {
+            "field": "location",
+            "precision": 3
+          }
+        }
+      }
+    }
+  }
+]

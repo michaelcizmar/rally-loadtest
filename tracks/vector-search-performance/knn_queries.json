@@ -1,0 +1,57 @@
+[
+  {
+    "name": "knn_cosine_similarity",
+    "body": {
+      "knn": {
+        "field": "embedding",
+        "query_vector": "{{query_vector}}",
+        "k": 10,
+        "num_candidates": 100
+      }
+    }
+  },
+  {
+    "name": "knn_dot_product",
+    "body": {
+      "knn": {
+        "field": "embedding_512",
+        "query_vector": "{{query_vector_512}}",
+        "k": 20,
+        "num_candidates": 200
+      }
+    }
+  },
+  {
+    "name": "knn_l2_norm",
+    "body": {
+      "knn": {
+        "field": "embedding_1024",
+        "query_vector": "{{query_vector_1024}}",
+        "k": 15,
+        "num_candidates": 150
+      }
+    }
+  },
+  {
+    "name": "knn_large_k",
+    "body": {
+      "knn": {
+        "field": "embedding",
+        "query_vector": "{{query_vector}}",
+        "k": 100,
+        "num_candidates": 1000
+      }
+    }
+  },
+  {
+    "name": "knn_small_k",
+    "body": {
+      "knn": {
+        "field": "embedding",
+        "query_vector": "{{query_vector}}",
+        "k": 5,
+        "num_candidates": 50
+      }
+    }
+  }
+]

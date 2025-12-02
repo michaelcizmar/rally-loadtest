@@ -1,0 +1,394 @@
+{
+  "version": 2,
+  "description": "Sharding performance analysis track using built-in geonames data",
+  "indices": [
+    {
+      "name": "geonames",
+      "body": "index.json"
+    }
+  ],
+  "corpora": [
+    {
+      "name": "rally-track-data",
+      "base-url": "http://benchmarks.elasticsearch.org.s3.amazonaws.com/corpora/geonames",
+      "documents": [
+        {
+          "source-file": "documents-2.json.bz2",
+          "document-count": 11396503,
+          "compressed-bytes": 265208777,
+          "uncompressed-bytes": 3547613828
+        }
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "name": "index-append",
+      "operation-type": "bulk",
+      "bulk-size": 5000,
+      "ingest-percentage": 100
+    },
+    {
+      "name": "search-simple",
+      "operation-type": "search",
+      "body": {
+        "query": {
+          "match": {
+            "name": "{{name}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "search-complex",
+      "operation-type": "search",
+      "body": {
+        "query": {
+          "bool": {
+            "must": [
+              {
+                "match": {
+                  "name": "{{name}}"
+                }
+              }
+            ],
+            "filter": [
+              {
+                "term": {
+                  "country_code": "{{country_code}}"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "aggregation-heavy",
+      "operation-type": "search",
+      "body": {
+        "size": 0,
+        "aggs": {
+          "countries": {
+            "terms": {
+              "field": "country_code",
+              "size": 10
+            }
+          },
+          "population_stats": {
+            "stats": {
+              "field": "population"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "update-documents",
+      "operation-type": "bulk",
+      "body": {
+        "update": {
+          "_index": "geonames",
+          "_id": "{{doc_id}}"
+        }
+      }
+    },
+    {
+      "name": "sharding-specific",
+      "operation-type": "search",
+      "body": {
+        "query": {
+          "match_all": {}
+        },
+        "sort": [
+          {
+            "population": {
+              "order": "desc"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "challenges": [
+    {
+      "name": "optimal-shards",
+      "description": "Test with optimal shard count (3 shards for ~200MB data) - FAST VERSION",
+      "default": true,
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 100
+        },
+        {
+          "operation": "search-complex",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 50
+        },
+        {
+          "operation": "aggregation-heavy",
+          "clients": 4,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "single-shard",
+      "description": "Test with single shard (no sharding) - baseline for comparison - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 100
+        },
+        {
+          "operation": "search-complex",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 50
+        },
+        {
+          "operation": "aggregation-heavy",
+          "clients": 4,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "balanced-shards",
+      "description": "Test with balanced shard count (6 shards) - good for parallel processing - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 100
+        },
+        {
+          "operation": "search-complex",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 50
+        },
+        {
+          "operation": "aggregation-heavy",
+          "clients": 4,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "moderately-oversharded",
+      "description": "Test with moderate oversharding (15 shards) - 5x optimal - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 100
+        },
+        {
+          "operation": "search-complex",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 50
+        },
+        {
+          "operation": "aggregation-heavy",
+          "clients": 4,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "oversharded",
+      "description": "Test with excessive sharding (30 shards) - 10x optimal - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 100
+        },
+        {
+          "operation": "search-complex",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 50
+        },
+        {
+          "operation": "aggregation-heavy",
+          "clients": 4,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "extreme-oversharded",
+      "description": "Test with extreme oversharding (100 shards) - 33x optimal - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 100
+        },
+        {
+          "operation": "search-complex",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 50
+        },
+        {
+          "operation": "aggregation-heavy",
+          "clients": 4,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "mixed-workload",
+      "description": "Mixed indexing and search workload to test sharding impact - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 60,
+          "target-throughput": 50
+        },
+        {
+          "operation": "update-documents",
+          "clients": 4,
+          "warmup-time-period": 10,
+          "time-period": 30,
+          "target-throughput": 25
+        }
+      ]
+    },
+    {
+      "name": "concurrent-searches",
+      "description": "High concurrent search load to test sharding coordination overhead - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "search-simple",
+          "clients": 16,
+          "warmup-time-period": 10,
+          "time-period": 90,
+          "target-throughput": 200
+        },
+        {
+          "operation": "search-complex",
+          "clients": 16,
+          "warmup-time-period": 10,
+          "time-period": 90,
+          "target-throughput": 100
+        }
+      ]
+    },
+    {
+      "name": "aggregation-stress",
+      "description": "Heavy aggregation workload to test sharding impact on complex queries - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "aggregation-heavy",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 90,
+          "target-throughput": 50
+        }
+      ]
+    },
+    {
+      "name": "sharding-coordination",
+      "description": "Test sharding coordination overhead with cross-shard queries - FAST VERSION",
+      "schedule": [
+        {
+          "operation": "index-append",
+          "warmup-time-period": 10,
+          "time-period": 60
+        },
+        {
+          "operation": "sharding-specific",
+          "clients": 8,
+          "warmup-time-period": 10,
+          "time-period": 90,
+          "target-throughput": 30
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+[
+  {
+    "name": "country_population_stats",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "countries": {
+          "terms": {
+            "field": "country_code",
+            "size": 20
+          },
+          "aggs": {
+            "total_population": {
+              "sum": {
+                "field": "population"
+              }
+            },
+            "avg_population": {
+              "avg": {
+                "field": "population"
+              }
+            },
+            "max_population": {
+              "max": {
+                "field": "population"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "feature_class_distribution",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "feature_classes": {
+          "terms": {
+            "field": "feature_class",
+            "size": 10
+          },
+          "aggs": {
+            "feature_codes": {
+              "terms": {
+                "field": "feature_code",
+                "size": 5
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "geo_bounds_aggregation",
+    "body": {
+      "size": 0,
+      "query": {
+        "term": {
+          "country_code": "{{country_code}}"
+        }
+      },
+      "aggs": {
+        "geo_bounds": {
+          "geo_bounds": {
+            "field": "location"
+          }
+        },
+        "population_stats": {
+          "stats": {
+            "field": "population"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "nested_aggregations",
+    "body": {
+      "size": 0,
+      "aggs": {
+        "countries": {
+          "terms": {
+            "field": "country_code",
+            "size": 10
+          },
+          "aggs": {
+            "feature_classes": {
+              "terms": {
+                "field": "feature_class",
+                "size": 5
+              },
+              "aggs": {
+                "population_ranges": {
+                  "range": {
+                    "field": "population",
+                    "ranges": [
+                      { "to": 1000 },
+                      { "from": 1000, "to": 10000 },
+                      { "from": 10000, "to": 100000 },
+                      { "from": 100000 }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]

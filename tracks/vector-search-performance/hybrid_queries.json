@@ -1,0 +1,130 @@
+[
+  {
+    "name": "hybrid_text_vector",
+    "body": {
+      "query": {
+        "bool": {
+          "should": [
+            {
+              "match": {
+                "title": {
+                  "query": "{{text_query}}",
+                  "boost": 2
+                }
+              }
+            },
+            {
+              "match": {
+                "content": "{{text_query}}"
+              }
+            }
+          ]
+        }
+      },
+      "knn": {
+        "field": "embedding",
+        "query_vector": "{{query_vector}}",
+        "k": 10,
+        "num_candidates": 100,
+        "boost": 1.5
+      }
+    }
+  },
+  {
+    "name": "hybrid_with_filters",
+    "body": {
+      "query": {
+        "bool": {
+          "must": [
+            {
+              "match": {
+                "content": "{{text_query}}"
+              }
+            }
+          ],
+          "filter": [
+            {
+              "term": {
+                "category": "{{category}}"
+              }
+            }
+          ]
+        }
+      },
+      "knn": {
+        "field": "embedding",
+        "query_vector": "{{query_vector}}",
+        "k": 20,
+        "num_candidates": 200,
+        "boost": 2.0
+      }
+    }
+  },
+  {
+    "name": "hybrid_multi_vector",
+    "body": {
+      "query": {
+        "bool": {
+          "should": [
+            {
+              "match": {
+                "title": "{{text_query}}"
+              }
+            }
+          ]
+        }
+      },
+      "knn": [
+        {
+          "field": "embedding",
+          "query_vector": "{{query_vector}}",
+          "k": 10,
+          "num_candidates": 100,
+          "boost": 1.0
+        },
+        {
+          "field": "embedding_512",
+          "query_vector": "{{query_vector_512}}",
+          "k": 10,
+          "num_candidates": 100,
+          "boost": 0.8
+        }
+      ]
+    }
+  },
+  {
+    "name": "hybrid_rerank",
+    "body": {
+      "query": {
+        "bool": {
+          "should": [
+            {
+              "match": {
+                "title": {
+                  "query": "{{text_query}}",
+                  "boost": 3
+                }
+              }
+            },
+            {
+              "match": {
+                "content": {
+                  "query": "{{text_query}}",
+                  "boost": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "knn": {
+        "field": "embedding",
+        "query_vector": "{{query_vector}}",
+        "k": 50,
+        "num_candidates": 500,
+        "boost": 0.5
+      },
+      "size": 20
+    }
+  }
+]

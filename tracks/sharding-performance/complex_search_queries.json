@@ -1,0 +1,88 @@
+[
+  {
+    "name": "multi_field_search",
+    "body": {
+      "query": {
+        "multi_match": {
+          "query": "{{query}}",
+          "fields": ["name^2", "asciiname", "alternatenames"],
+          "type": "best_fields",
+          "fuzziness": "AUTO"
+        }
+      }
+    }
+  },
+  {
+    "name": "bool_query_complex",
+    "body": {
+      "query": {
+        "bool": {
+          "must": [
+            {
+              "match": {
+                "name": "{{name}}"
+              }
+            }
+          ],
+          "filter": [
+            {
+              "term": {
+                "country_code": "{{country_code}}"
+              }
+            },
+            {
+              "range": {
+                "population": {
+                  "gte": "{{min_population}}"
+                }
+              }
+            }
+          ],
+          "should": [
+            {
+              "geo_distance": {
+                "distance": "{{distance}}km",
+                "location": {
+                  "lat": "{{lat}}",
+                  "lon": "{{lon}}"
+                },
+                "boost": 2
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "wildcard_search",
+    "body": {
+      "query": {
+        "bool": {
+          "should": [
+            {
+              "wildcard": {
+                "name": "*{{pattern}}*"
+              }
+            },
+            {
+              "wildcard": {
+                "asciiname": "*{{pattern}}*"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "regex_search",
+    "body": {
+      "query": {
+        "regexp": {
+          "name": "{{regex_pattern}}"
+        }
+      }
+    }
+  }
+]
